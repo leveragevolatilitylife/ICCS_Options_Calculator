@@ -9,61 +9,22 @@ INDEX = {'SPX': '_SPX', 'RUT': '_RUT', 'NDX': '_NDX'}
 OCC = re.compile(r'^([A-Z0-9]+?)(\d{6})([CP])(\d{8})$')
 
 
-XLSX = 'VTS_Iron_Condor_strategy.xlsx'
-HDR = [('type', r'trade type'), ('open', r'^open date'), ('ticker', r'^ticker'), ('near', r'near-month'), ('far', r'distant-month'),
-       ('lp', r'long put strike'), ('sp', r'short put strike'), ('sc', r'short call strike'), ('lc', r'long call strike'),
-       ('cdate', r'^close date'), ('cprem', r'close premium')]
-
 def serial(n):
     return (dt.date(1899, 12, 30) + dt.timedelta(days=int(n))).isoformat()
 
-def open_positions(path=XLSX):
-    """Read open trades (no close date/premium) from the course workbook; header-based, so inserted columns are fine."""
-    z = zipfile.ZipFile(path)
-    ss = [re.sub(r'<[^>]+>', '', x) for x in re.findall(r'<si>(.*?)</si>', z.read('xl/sharedStrings.xml').decode('utf-8'), re.S)]
+def open_positions(path='data/positions.json'):
+    """Open trades from data/positions.json (the site owner's own positions)."""
+    with open(path, encoding='utf-8') as fh:
+        j = json.load(fh)
     out = []
-    for name in z.namelist():
-        if not re.match(r'xl/worksheets/sheet\d+\.xml$', name):
-            continue
-        rows = {}
-        for m in re.finditer(r'<c r="([A-Z]+)(\d+)"([^>]*?)(?:/>|>(.*?)</c>)', z.read(name).decode('utf-8'), re.S):
-            body = m.group(4) or ''
-            v = re.search(r'<v>(.*?)</v>', body)
-            if 't="s"' in m.group(3) and v:
-                val = ss[int(v.group(1))]
-            elif v:
-                try: val = float(v.group(1))
-                except ValueError: val = v.group(1)
-            else:
-                t = re.search(r'<t[^>]*>(.*?)</t>', body)
-                val = t.group(1) if t else None
-            if val is not None and val != '':
-                rows.setdefault(int(m.group(2)), {})[m.group(1)] = val
-        col = {}
-        for rn in sorted(rows):
-            cand = {}
-            for c, val in rows[rn].items():
-                if isinstance(val, str):
-                    t = re.sub(r'\s+', ' ', val).strip().lower()
-                    for k, pat in HDR:
-                        if k not in cand and re.search(pat, t): cand[k] = c
-            if 'type' in cand and 'open' in cand and 'near' in cand:
-                col = cand; hdr = rn; break
-        if not col:
-            continue
-        for rn in sorted(rows):
-            if rn <= hdr: continue
-            r = rows[rn]; g = lambda k: r.get(col.get(k))
-            ty = str(g('type') or '').strip().lower()
-            if not (ty.startswith('iron condor') or ty.startswith('calendar')): continue
-            if isinstance(r.get('A'), str) and re.search(r'example|範例', r['A'], re.I): continue
-            if isinstance(g('cdate'), float) and isinstance(g('cprem'), float): continue
-            if not isinstance(g('near'), float): continue
-            p = {'type': 'IC' if ty.startswith('iron') else 'CAL', 'ticker': str(g('ticker')).strip().upper(), 'near': serial(g('near')),
-                 'far': serial(g('far')) if isinstance(g('far'), float) else None}
-            for k in ('lp', 'sp', 'sc', 'lc'):
-                p[k] = g(k) if isinstance(g(k), float) else None
-            out.append(p)
+    for q in j.get('positions', []):
+        if q.get('status') != 'open': continue
+        if q.get('type') == 'IC':
+            out.append({'type': 'IC', 'ticker': str(q['ticker']).upper(), 'near': q['expiry'], 'far': None,
+                        'lp': q.get('lp'), 'sp': q.get('sp'), 'sc': q.get('sc'), 'lc': q.get('lc')})
+        elif q.get('type') == 'CAL':
+            out.append({'type': 'CAL', 'ticker': str(q['ticker']).upper(), 'near': q['expiry'], 'far': q.get('farExpiry'),
+                        'lp': None, 'sp': q.get('K'), 'sc': None, 'lc': None})
     return out
 
 def wanted_legs(pos):
@@ -160,7 +121,7 @@ def main(out='data/vol.json'):
     try:
         pos = open_positions()
     except Exception as e:
-        pos = []; print('xlsx read failed:', e, file=sys.stderr)
+        pos = []; print('positions read failed:', e, file=sys.stderr)
     legs = wanted_legs(pos); raw = {}
     tickers = list(dict.fromkeys(TICKERS + [l[0] for l in legs]))
     for s in tickers:

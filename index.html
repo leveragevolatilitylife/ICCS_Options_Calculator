@@ -1,3 +1,8 @@
+<!doctype html>
+<html lang="zh-Hant">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Iron Condor / Calendar Spread 期權策略計算機</title>
 <meta name="claude:viewport-fit-sides" content="cover">
 <link rel="preconnect" href="https://fonts.googleapis.com">
@@ -227,7 +232,11 @@ tr[data-id].clk{cursor:pointer}tr[data-id].clk:hover td{background:var(--bg-pane
 }
 @media (max-width:380px){ .social .handle{display:none} }
 @media (prefers-reduced-motion:reduce){*{transition:none!important;animation:none!important}}
+.stale{margin:8px 0;padding:8px 10px;border:1px solid var(--bad);border-radius:6px;background:rgba(248,113,113,.10);color:var(--bad);font-size:13px;font-weight:600}
+.stale.mild{border-color:var(--warn,#fbbf24);color:var(--warn,#fbbf24);background:rgba(251,191,36,.08)}
 </style>
+</head>
+<body>
 
 <div class="app">
   <header class="site-head">
@@ -260,8 +269,9 @@ tr[data-id].clk{cursor:pointer}tr[data-id].clk:hover td{background:var(--bg-pane
   <section class="panel" id="posPanel">
     <h2>我的持倉紀錄 <span class="hint">點選進行中的持倉，會把它的內容帶入下方 1～5 的方塊</span></h2>
     <div class="xlbar">
-      <label class="btn primary" for="xlFile" style="display:inline-flex;align-items:center">手動匯入 xlsx</label><input id="xlFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
-      <span class="hint" id="xlMsg" role="status">開啟網頁時會自動讀取同一個資料夾的 VTS_Iron_Condor_strategy.xlsx（在 GitHub 上更新它即可）；也可手動匯入。沒有平倉日與平倉價的列會當成「進行中」。</span>
+      <label class="btn primary" for="xlFile" style="display:inline-flex;align-items:center">匯入自己的 xlsx</label><input id="xlFile" type="file" accept=".xlsx,application/vnd.openxmlformats-officedocument.spreadsheetml.sheet" hidden>
+      <span class="hint" id="xlMsg" role="status">開啟網頁時會讀取 repo 內的 data/positions.json（站長自己的持倉）；你也可以匯入自己的交易紀錄 xlsx（只在你的瀏覽器內處理，不會上傳）。沒有平倉日與平倉價的列會當成「進行中」。</span>
+      <button class="btn" id="posExport" type="button" hidden>匯出 positions.json</button>
     </div>
     <div class="acctbar" id="acctBar" role="group" aria-label="切換期權帳戶" hidden></div>
     <div id="posBody"></div>
@@ -377,7 +387,7 @@ tr[data-id].clk{cursor:pointer}tr[data-id].clk:hover td{background:var(--bg-pane
         <select id="klProv"><option value="twelve">Twelve Data（免費金鑰，美股即時）</option><option value="yahoo">Yahoo Finance（免金鑰，常被瀏覽器擋下）</option></select></div>
       <div class="field" id="klKeyWrap"><label for="klKey">Twelve Data API 金鑰</label>
         <input id="klKey" type="password" autocomplete="off" spellcheck="false" placeholder="貼上你的免費金鑰"><span class="sub">只存在這個瀏覽器，不會放進頁面</span></div>
-      <div class="field" id="ghWrap"><label for="ghTok">GitHub 權杖（選填，用來更新期權報價）</label>
+      <div class="field" id="ghWrap" hidden><label for="ghTok">GitHub 權杖（選填，用來更新期權報價）</label>
         <input id="ghTok" type="password" autocomplete="off" spellcheck="false" placeholder="fine-grained token，只給 Actions 讀寫"><span class="sub">只存在這個瀏覽器。按「抓取即時行情」時會請 GitHub 重新抓期權報價（約 1 分鐘）；沒填就只讀 repo 裡最新一份快照。</span></div>
     </div>
     <div class="btn-row" style="margin-top:10px">
@@ -402,7 +412,7 @@ tr[data-id].clk{cursor:pointer}tr[data-id].clk:hover td{background:var(--bg-pane
 
 
   <footer class="foot">
-    <p><b>規則來源：</b>以課程試算表（VTS_Iron_Condor_strategy.xlsx）的儲存格註解與公式為準：Iron Condor 單筆 3%、Calendar 單筆 2%、最多 3 筆、Iron Condor 止盈 0.5 倍與止損 1.5 倍權利金、Calendar 止盈 1.25 倍與止損 0.75 倍權利金、4% 加層規則、短腳 45–75 天。Delta 0.15、標的清單、波動率第 25 百分位也都出自這些註解。</p>
+    <p><b>規則來源：</b>依作者學習 Volatility Trading Strategies 課程所整理的規則為準（本站不提供課程原始檔）：Iron Condor 單筆 3%、Calendar 單筆 2%、最多 3 筆、Iron Condor 止盈 0.5 倍與止損 1.5 倍權利金、Calendar 止盈 1.25 倍與止損 0.75 倍權利金、4% 加層規則、短腳 45–75 天。Delta 0.15、標的清單、波動率第 25 百分位也都出自這些整理。</p>
     <p><b>PDF 補充：</b>VIX 15、IV Percentile 30% 或 33% 等數字只出現在 AI 彙整的 PDF，與試算表註解不同，這裡只當參考或可調門檻。</p>
     <p>Calendar 的最大獲利沒有固定公式，這裡是用 Black-Scholes 做的模型估計，並非試算表或課程的數字。這是依規則做的機械計算，不是投資建議。Volatility Barometer 需要 VTS 訂閱資料。實際下單前請確認報價、保證金與你的券商手續費。</p>
     <p class="disc">本網站與所連結頁面之內容僅為個人資料整理與策略追蹤工具，不構成任何投資建議。</p>
@@ -751,7 +761,7 @@ const VTS = (function(){
       if (!(Number.isInteger(x.contracts) && x.contracts >= 1)) return bad('口數必須是 1 以上的整數');
       const q = {type:x.type, ticker:String(x.ticker || '—').slice(0,24), openDate:x.openDate, expiry:x.expiry, contracts:x.contracts,
         spotOpen:num(x.spotOpen), nlv:num(x.nlv), tpPrem:num(x.tpPrem), slPrem:num(x.slPrem), feeLeg:num(x.feeLeg) ?? 0.65,
-        baro:num(x.baro), ivp:num(x.ivp), vix:num(x.vix), src:x.src === 'excel' ? 'excel' : null, account:typeof x.account === 'string' ? x.account.slice(0,60) : '',
+        baro:num(x.baro), ivp:num(x.ivp), vix:num(x.vix), src:(x.src === 'excel' || x.src === 'repo') ? x.src : null, account:typeof x.account === 'string' ? x.account.slice(0,60) : '',
         note:String(x.note || '').slice(0,200), status:x.status === 'closed' ? 'closed' : 'open',
         mark:num(x.mark), markSpot:num(x.markSpot), iv:num(x.iv), farExpiry:(x.farExpiry && parseDate(x.farExpiry) === x.farExpiry) ? x.farExpiry : null,
         closeDate:null, closePx:null};
@@ -1618,14 +1628,21 @@ const VTS = (function(){
     else if (L.vixErr) h += '<div class="klstat bad">VIX 抓不到：' + esc(L.vixErr) + '</div>';
     if (L.far) h += row('遠月 IV（' + L.far.date + ' ' + L.far.K + ' Put）', L.far.iv.toFixed(1) + '%', '（' + L.far.src + (man('ivest') != null ? '；開倉時 ' + man('ivest') + '%' : '') + '）');
     else if (L.farErr) h += '<div class="klstat bad">遠月 IV 抓不到：' + esc(L.farErr) + '</div>';
-    b.innerHTML = h + vm + '<div class="lh">更新於 ' + L.stamp + '。資料有約 15 分鐘延遲，且為非官方公開介面，可能隨時失效。</div>';
+    let stale = '';
+    if (VOLJ && VOLJ.updated){
+      const age = (Date.now() - Date.parse(VOLJ.updated)) / 3600000;
+      const used = (L.vix && /GitHub/.test(L.vix.src || '')) || (L.far && /GitHub/.test(L.far.src || ''));
+      if (used && age > 24) stale = '<div class="stale">⚠ 期權報價／VIX 來自 ' + (age >= 48 ? Math.floor(age / 24) + ' 天前' : Math.floor(age) + ' 小時前') + '（' + esc(VOLJ.updated) + '）的快照，不是即時資料。請勿用來下單判斷。</div>';
+      else if (used && age > 2) stale = '<div class="stale mild">快照時間：' + Math.floor(age) + ' 小時前（' + esc(VOLJ.updated) + '）。</div>';
+    }
+    b.innerHTML = stale + h + vm + '<div class="lh">更新於 ' + L.stamp + '。資料有約 15 分鐘延遲，且為非官方公開介面，可能隨時失效。</div>';
     $('ivLive').textContent = L.far ? '即時 ' + L.far.iv.toFixed(1) + '%（' + L.far.date + ' ' + L.far.K + ' Put）' : '';
   }
   const GHKEY = 'vts-calc-ghtoken-v1';
   const ghRepo = () => { const h = location.hostname, m = /^([^.]+)\.github\.io$/.exec(h), seg = location.pathname.split('/')[1];
     return (m && seg) ? m[1] + '/' + seg : 'leveragevolatilitylife/ICCS_Options_Calculator'; };
   async function triggerVol(){
-    const tok = ($('ghTok').value || '').trim(); if (!tok) return false;
+    const tok = OWNER ? ($('ghTok').value || '').trim() : ''; if (!tok) return false;
     const repo = ghRepo(), H = {Authorization:'Bearer ' + tok, Accept:'application/vnd.github+json', 'X-GitHub-Api-Version':'2022-11-28'};
     const prev = VOLJ && VOLJ.updated || null;
     VOLMSG = '已請 GitHub 重新抓取，約 1 分鐘…'; renderLive();
@@ -1646,10 +1663,10 @@ const VTS = (function(){
     if (ghBusy) return; ghBusy = true;
     try {
       await runVol();
-      if (trigger && ($('ghTok').value || '').trim()){
+      if (trigger && OWNER && ($('ghTok').value || '').trim()){
         try { if (await triggerVol()){ VOLMSG = '已更新（GitHub 剛抓完）'; await runVol(true); } }
         catch(e){ VOLMSG = (e && e.name === 'TypeError') ? '被瀏覽器的安全限制擋下，或網路不通' : String(e && e.message || e); renderLive(); }
-      } else if (trigger) { VOLMSG = '沒有填 GitHub 權杖，使用 repo 內最新一份快照'; renderLive(); }
+      } else if (trigger) { VOLMSG = '使用 repo 內最新一份快照（由站長排程更新，可能不是最新）'; renderLive(); }
     } finally { ghBusy = false; }
   }
   async function runVol(keep){
@@ -1740,7 +1757,7 @@ const VTS = (function(){
       const a = open[i], b = open[j];
       if (a.ticker === b.ticker && a.expiry === b.expiry && a.spotOpen && b.spotOpen && Math.abs(a.spotOpen/b.spotOpen - 1) < rule)
         warns.push(esc(a.ticker) + ' ' + a.expiry + ' 到期的兩筆，開倉價只差 ' + pct(Math.abs(a.spotOpen/b.spotOpen - 1), 1) + '，不到 ' + pct(rule,0) + ' 的加層規則。'); }
-    open.forEach(q => { if (times(q).dShort < 0) warns.push(esc(q.ticker) + ' ' + q.expiry + ' 已過到期日；若已平倉，請在 Excel 填入平倉日與平倉價後重新匯入。'); });
+    open.forEach(q => { if (times(q).dShort < 0) warns.push(esc(q.ticker) + ' ' + q.expiry + ' 已過到期日；若已平倉，請在 positions.json（或你的 xlsx）填入平倉日與平倉價後重新匯入。'); });
     return '<div class="psum"><span class="chip">進行中 ' + open.length + ' / ' + maxTrades + ' 筆</span>' +
       '<span class="chip">合計最大虧損 ' + usd(tot) + (nlv ? '（淨值 ' + pct(tot/nlv) + '）' : '') + '</span>' +
       (nMarked ? '<span class="chip">未實現損益 <span class="' + (up >= 0 ? 'pos' : 'neg') + '">' + sgn(Math.round(up)) + '</span>（' + nMarked + ' 筆有報價）</span>' : '') +
@@ -1866,7 +1883,7 @@ const VTS = (function(){
     const open = POS.filter(q => inAcc(q) && q.status === 'open').sort((a,b) => a.expiry < b.expiry ? -1 : a.expiry > b.expiry ? 1 : 0);
     const closed = POS.filter(q => inAcc(q) && q.status === 'closed').sort((a,b) => a.closeDate < b.closeDate ? 1 : a.closeDate > b.closeDate ? -1 : 0);
     let h = '<h3 style="margin-top:6px">進行中的持倉</h3>';
-    if (!open.length) h += '<p class="empty" style="padding:14px 8px">還沒有進行中的持倉。可以按上方「匯入 VTS_Iron_Condor_strategy.xlsx」；更新 repo 內的 Excel 後重新整理即可。</p>';
+    if (!open.length) h += '<p class="empty" style="padding:14px 8px">還沒有進行中的持倉。可以按上方「匯入自己的 xlsx」，或在 data/positions.json 加入持倉後重新整理。</p>';
     else h += riskSummary(open) + '<div class="pgrid">' + open.map(openCard).join('') + '</div>';
     h += '<details class="adv" id="closedDet"' + (closedOpen ? ' open' : '') + '><summary>已平倉的回顧（' + closed.length + ' 筆）</summary>';
     h += closed.length ? closedBlock(closed, W) : '<p class="empty" style="padding:14px 8px">還沒有已平倉的交易。平倉後會在這裡統計勝率、獲利因子與最大回撤。</p>';
@@ -1924,31 +1941,51 @@ const VTS = (function(){
     const top = $('loadnote'); top.scrollIntoView({behavior:'smooth', block:'start'});
     if (q.ticker !== KSYM) fetchLive(false);
   }
-  async function importXlsx(file, isDefault){
+  function applyImport(res, isRepo, msg){
+      const nz = VTS.normalizePositions(res.list);
+      if (!nz.list.length){ msg(isRepo ? 'positions.json 內沒有可用的持倉。' + (nz.errors[0] ? ' ' + nz.errors[0] : '') : '沒有讀到交易列。這個功能對應課程試算表的版面（標題在第 7 列，交易從第 8、9 列開始，B 欄是 Iron Condor 或 Calendar）。' + (nz.errors[0] ? ' ' + nz.errors[0] : ''), 'bad'); return; }
+      if (res.accounts && res.accounts.length){ if (isRepo) ACCTS = res.accounts.slice(); else res.accounts.forEach(a => { if (ACCTS.indexOf(a) < 0) ACCTS.push(a); }); }
+      if (isRepo){ POS = POS.filter(x => x.src === 'repo' && nz.list.some(q => q.id === x.id)); if (loadedId && !POS.some(x => x.id === loadedId)) loadedId = null; }
+      let added = 0, updated = 0;
+      nz.list.forEach(q => { const i = POS.findIndex(x => x.id === q.id);
+        if (i >= 0){ const o = POS[i]; ['mark','markSpot','iv'].forEach(k => { q[k] = o[k]; }); if (o.note && o.src !== 'excel' && o.src !== 'repo') q.note = o.note; POS[i] = q; updated++; } else { POS.push(q); added++; } });
+      persist();
+      const nOpen = nz.list.filter(q => q.status === 'open').length;
+      msg((isRepo ? '已讀取 repo 內的 positions.json：' : '已匯入：') + '新增 ' + added + ' 筆、更新 ' + updated + ' 筆（其中進行中 ' + nOpen + ' 筆）。' + (res.skipped.length ? '略過 ' + res.skipped.length + ' 筆：' + res.skipped[0] + '。' : '') + (nz.errors.length ? ' 另有 ' + nz.errors.length + ' 筆格式不合：' + nz.errors[0] : ''), 'ok');
+    renderK();
+  }
+  async function importXlsx(file){
     const msg = (t, c) => { const e = $('xlMsg'); e.textContent = t; e.style.color = c === 'bad' ? 'var(--bad)' : (c === 'ok' ? 'var(--good)' : ''); };
     if (file.size > 15*1024*1024){ msg('檔案太大，不像是這份試算表。', 'bad'); return; }
     msg('讀取中…');
     try {
       const sheets = await VTS.readXlsx(await file.arrayBuffer());
       const res = VTS.positionsFromSheets(sheets, {gainIC:numOf('gainIC'), lossIC:numOf('lossIC'), gainCal:numOf('gainCal'), lossCal:numOf('lossCal'), fee:numOf('fee')});
-      const nz = VTS.normalizePositions(res.list);
-      if (!nz.list.length){ msg('沒有讀到交易列。這個功能對應課程試算表的版面（標題在第 7 列，交易從第 8、9 列開始，B 欄是 Iron Condor 或 Calendar）。' + (nz.errors[0] ? ' ' + nz.errors[0] : ''), 'bad'); return; }
-      if (res.accounts && res.accounts.length){ if (isDefault) ACCTS = res.accounts.slice(); else res.accounts.forEach(a => { if (ACCTS.indexOf(a) < 0) ACCTS.push(a); }); }
-      if (isDefault){ POS = POS.filter(x => x.src === 'excel' && nz.list.some(q => q.id === x.id)); if (loadedId && !POS.some(x => x.id === loadedId)) loadedId = null; }
-      let added = 0, updated = 0;
-      nz.list.forEach(q => { const i = POS.findIndex(x => x.id === q.id);
-        if (i >= 0){ const o = POS[i]; ['mark','markSpot','iv'].forEach(k => { q[k] = o[k]; }); if (o.note && o.src !== 'excel') q.note = o.note; POS[i] = q; updated++; } else { POS.push(q); added++; } });
-      persist();
-      const nOpen = nz.list.filter(q => q.status === 'open').length;
-      msg((isDefault ? '已自動讀取 repo 內的 VTS_Iron_Condor_strategy.xlsx：' : '已匯入：') + '新增 ' + added + ' 筆、更新 ' + updated + ' 筆（其中進行中 ' + nOpen + ' 筆）。' + (res.skipped.length ? '略過 ' + res.skipped.length + ' 筆：' + res.skipped[0] + '。' : '') + (nz.errors.length ? ' 另有 ' + nz.errors.length + ' 筆格式不合：' + nz.errors[0] : ''), 'ok');
-      renderK();
+      applyImport(res, false, msg);
     } catch(e){ msg('讀取失敗：' + String((e && e.message) || '檔案格式不符').replace(/[。.]$/, '') + '。', 'bad'); }
   }
   $('xlFile').addEventListener('change', ev => { const f = ev.target.files && ev.target.files[0]; if (f) importXlsx(f); ev.target.value = ''; });
   loadPos();
   async function loadDefaultXlsx(){
-    try { const res = await fetch('VTS_Iron_Condor_strategy.xlsx', {cache:'no-cache'}); if (!res.ok) return; await importXlsx(await res.blob(), true); } catch(e){}
+    const msg = (t, c) => { const e = $('xlMsg'); e.textContent = t; e.style.color = c === 'bad' ? 'var(--bad)' : (c === 'ok' ? 'var(--good)' : ''); };
+    try {
+      const res = await fetch('data/positions.json', {cache:'no-cache'}); if (!res.ok) return;
+      const j = await res.json(); if (!j || !Array.isArray(j.positions)) return;
+      const list = j.positions.map(p => Object.assign({}, p, {src:'repo'}));
+      applyImport({list, accounts:Array.isArray(j.accounts) ? j.accounts.filter(a => typeof a === 'string') : [], skipped:[]}, true, msg);
+    } catch(e){}
   }
+  /* owner mode: open the page once with ?owner=1 to show the token field and export button on this browser */
+  const OWNKEY = 'vts-owner-v1';
+  let OWNER = false;
+  try { if (/[?&]owner=1\b/.test(location.search)) localStorage.setItem(OWNKEY, '1'); if (/[?&]owner=0\b/.test(location.search)) localStorage.removeItem(OWNKEY); OWNER = localStorage.getItem(OWNKEY) === '1'; } catch(e){}
+  if (OWNER){ $('ghWrap').hidden = false; $('posExport').hidden = false; }
+  else { $('ghTok').value = ''; }
+  $('posExport').addEventListener('click', () => {
+    const list = POS.map(q => { const o = Object.assign({}, q); delete o.mark; delete o.markSpot; delete o.iv; o.src = 'repo'; return o; });
+    const blob = new Blob([JSON.stringify({updated:new Date().toISOString().slice(0,10), accounts:ACCTS, positions:list}, null, 1)], {type:'application/json'});
+    const a = document.createElement('a'); a.href = URL.createObjectURL(blob); a.download = 'positions.json'; a.click(); setTimeout(() => URL.revokeObjectURL(a.href), 3000);
+  });
 
   /* ---------- main update ---------- */
   function syncSpot(){
@@ -1995,3 +2032,5 @@ const VTS = (function(){
   loadDefaultXlsx().then(() => fetchLive(false));
 })();
 </script>
+</body>
+</html>
