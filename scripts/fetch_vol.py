@@ -6,6 +6,9 @@ import json, os, re, sys, time, zipfile, urllib.request, datetime as dt
 BASE = 'https://cdn.cboe.com/api/global/delayed_quotes/'
 TICKERS = ['SPY', 'QQQ', 'SOXX', 'IWM', 'TLT', 'GLD']   # edit this list to track more underlyings
 INDEX = {'SPX': '_SPX', 'RUT': '_RUT', 'NDX': '_NDX'}
+HDRS = {'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+        'Accept': 'application/json, text/plain, */*', 'Accept-Language': 'en-US,en;q=0.9',
+        'Referer': 'https://www.cboe.com/', 'Origin': 'https://www.cboe.com'}
 OCC = re.compile(r'^([A-Z0-9]+?)(\d{6})([CP])(\d{8})$')
 
 
@@ -67,7 +70,7 @@ def get(path, tries=3):
     last = None
     for i in range(tries):
         try:
-            req = urllib.request.Request(BASE + path, headers={'User-Agent': 'Mozilla/5.0 (iccs-options-calculator)'})
+            req = urllib.request.Request(BASE + path, headers=HDRS)
             with urllib.request.urlopen(req, timeout=40) as r:
                 return json.load(r)
         except Exception as e:
