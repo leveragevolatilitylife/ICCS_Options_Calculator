@@ -1478,7 +1478,7 @@ const VTS = (function(){
         if (i < 0) return;
         const b = bars[i], x = Lm + (i+0.5)*sw; nMark++;
         if (kind === 'open') s += '<path d="M'+x.toFixed(1)+' '+(Y(b.l)+5).toFixed(1)+' l-5.5 9.5 h11 z" fill="'+(pc || (q.type==='IC'?'var(--ic)':'var(--cal)'))+'"><title>開倉 '+esc(q.type)+' '+q.openDate+pt+'</title></path>';
-        else s += '<text x="'+x.toFixed(1)+'" y="'+(Y(b.h)-6).toFixed(1)+'" text-anchor="middle" font-size="13" font-weight="700" fill="'+(pc || 'var(--text-primary)')+'"><title>平倉 '+q.closeDate+pt+'</title></text>';
+        else s += '<text x="'+x.toFixed(1)+'" y="'+(Y(b.h)-6).toFixed(1)+'" text-anchor="middle" font-size="13" font-weight="700" fill="'+(pc || 'var(--text-primary)')+'">✕<title>平倉 '+q.closeDate+pt+'</title></text>';
       };
       mk(q.openDate, 'open'); if (q.status === 'closed') mk(q.closeDate, 'close');
     });
