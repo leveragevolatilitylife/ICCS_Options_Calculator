@@ -1471,13 +1471,14 @@ const VTS = (function(){
     /* trade markers for positions on this ticker */
     let nMark = 0;
     if (tkr) POS.filter(q => q.ticker === tkr && inAcc(q)).forEach(q => {
+      const pl = q.status === 'closed' ? VTS.realized(q) : null, pc = pl == null ? null : (pl >= 0 ? '#f2c230' : '#4a90e2'), pt = pl == null ? '' : (pl >= 0 ? '，獲利' : '，虧損');
       const mk = (date, kind) => {
         if (date < bars[0].d || date > last.d) return;
         let i = -1; for (let k = 0; k < nB; k++){ if (bars[k].d <= date) i = k; else break; }
         if (i < 0) return;
         const b = bars[i], x = Lm + (i+0.5)*sw; nMark++;
-        if (kind === 'open') s += '<path d="M'+x.toFixed(1)+' '+(Y(b.l)+5).toFixed(1)+' l-5.5 9.5 h11 z" fill="'+(q.type==='IC'?'var(--ic)':'var(--cal)')+'"><title>開倉 '+esc(q.type)+' '+q.openDate+'</title></path>';
-        else s += '<text x="'+x.toFixed(1)+'" y="'+(Y(b.h)-6).toFixed(1)+'" text-anchor="middle" font-size="13" font-weight="700" fill="var(--text-primary)">✕<title>平倉 '+q.closeDate+'</title></text>';
+        if (kind === 'open') s += '<path d="M'+x.toFixed(1)+' '+(Y(b.l)+5).toFixed(1)+' l-5.5 9.5 h11 z" fill="'+(pc || (q.type==='IC'?'var(--ic)':'var(--cal)'))+'"><title>開倉 '+esc(q.type)+' '+q.openDate+pt+'</title></path>';
+        else s += '<text x="'+x.toFixed(1)+'" y="'+(Y(b.h)-6).toFixed(1)+'" text-anchor="middle" font-size="13" font-weight="700" fill="'+(pc || 'var(--text-primary)')+'"><title>平倉 '+q.closeDate+pt+'</title></text>';
       };
       mk(q.openDate, 'open'); if (q.status === 'closed') mk(q.closeDate, 'close');
     });
@@ -1529,7 +1530,7 @@ const VTS = (function(){
       if (lvItems.length < lv.items.length) L += '<div class="klstat warn">有 '+(lv.items.length-lvItems.length)+' 條關鍵價位離 K 線價格太遠，沒有畫出。請確認 K 線資料和上方標的是否一致。</div>';
     }
     if (nowBE.length) L += '<div><span class="sw" style="background:var(--amber)"></span>黃色虛線：今天的損益兩平價（Black-Scholes 模型，持有 '+nowBE.nc.held+' 天、IV '+nowBE.nc.iv.toFixed(1)+'%，取自'+nowBE.nc.src+'），與到期的損益兩平不同。</div>';
-    if (nMark) L += '<div>▲ 開倉　✕ 平倉（這個標的已記錄的持倉）</div>';
+    if (nMark) L += '<div>▲ 開倉　✕ 平倉（這個標的已記錄的持倉）；<span style="color:#f2c230">黃色＝已平倉獲利</span>、<span style="color:#4a90e2">藍色＝已平倉虧損</span>，進行中的持倉維持原色</div>';
     if (stretched) L += '<div class="hint">為了看得清楚，右側色帶的寬度有放大，不是等比例的時間長度。</div>';
     if (proj > 0){ L += '<div>短腳到期日約 '+expDate+'（最後一根 K 線 '+last.d+' 加 '+dte+' 天）'+(active==='CAL' && dteFar != null && dteFar > dte ? '；長腳約 '+addDays(last.d, dteFar)+'，在圖右側之外。' : '。')+'</div>'; }
     else L += '<div>在上方填入「到期天數（短腳）」，就會畫出到期區間。</div>';
