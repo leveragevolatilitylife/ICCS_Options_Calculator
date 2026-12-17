@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-04",
+ "updated": "2026-12-17",
  "accounts": [
   "IB Option Paper Trade",
   "IB Option Live Trade"
@@ -156,10 +156,10 @@
    "src": "repo",
    "account": "IB Option Paper Trade",
    "note": "來自 Excel：IB Option Paper Trade 第 14 列",
-   "status": "open",
+   "status": "closed",
    "farExpiry": null,
-   "closeDate": null,
-   "closePx": null,
+   "closeDate": "2026-12-16",
+   "closePx": 1.59,
    "lp": 675,
    "sp": 680,
    "sc": 770,
