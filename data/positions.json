@@ -1,5 +1,5 @@
 {
- "updated": "2026-12-17",
+ "updated": "2026-12-18",
  "accounts": [
   "IB Option Paper Trade",
   "IB Option Live Trade"
@@ -166,6 +166,34 @@
    "lc": 775,
    "credit": 1,
    "id": "xIC20261204_680_SPY"
+  },
+  {
+   "type": "IC",
+   "ticker": "SPY",
+   "openDate": "2026-12-18",
+   "expiry": "2027-02-19",
+   "contracts": 81,
+   "spotOpen": 727.91,
+   "nlv": 1069684,
+   "tpPrem": 0.49,
+   "slPrem": 1.47,
+   "feeLeg": 0.65,
+   "baro": 54.72,
+   "ivp": 53,
+   "vix": 17.99,
+   "src": "repo",
+   "account": "IB Option Paper Trade",
+   "note": "來自 Excel：IB Option Paper Trade 第 15 列",
+   "status": "open",
+   "farExpiry": null,
+   "closeDate": null,
+   "closePx": null,
+   "lp": 665,
+   "sp": 670,
+   "sc": 775,
+   "lc": 780,
+   "credit": 0.98,
+   "id": "xIC20261218_670_SPY"
   }
  ]
 }
